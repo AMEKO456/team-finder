@@ -82,6 +82,9 @@ dialog h2{padding-right:36px}
 .logo{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);text-decoration:none}
 .logo svg{width:54px;height:32px;flex:none;stroke:#9b6df0;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;fill:none}
 .logo span{font:600 17px/1 Unbounded,Onest,sans-serif;letter-spacing:.01em}
+.or{text-align:center;color:var(--muted);margin:12px 0 8px;font-size:14px}
+.discord{width:100%;background:#5865f2;color:#fff}
+.discord:hover{filter:brightness(1.1)}
 </style>
 </head>
 <body>
@@ -171,6 +174,7 @@ dialog h2{padding-right:36px}
     <button class="link" id="authForgot" type="button">Забыли пароль?</button>
     <p class="msg" id="authMsg" role="alert"></p>
     <button class="primary" id="authSubmit" type="submit">Продолжить</button>
+    <div id="authAlt"><p class="or">или</p><button class="discord" id="authDiscord" type="button">Войти через Discord</button></div>
     <div class="dlgrow"><button class="ghost" id="authSwitch" type="button"></button></div>
   </form>
 </dialog>
@@ -329,6 +333,7 @@ dialog h2{padding-right:36px}
     $('authEmail').required=!reset;
     $('authForgot').classList.toggle('hidden',!login);
     $('authSwitch').classList.toggle('hidden',reset);
+    $('authAlt').classList.toggle('hidden',reset);
     $('authPassL').firstChild.textContent=reset?'Новый пароль':'Пароль';
     $('authPass').value='';
     $('authPass').autocomplete=login?'current-password':'new-password';
@@ -339,13 +344,14 @@ dialog h2{padding-right:36px}
   }
   function updateBar(){
     var meta=user&&user.user_metadata||{};
-    $('who').textContent=user?(meta.nick||user.email):'';
+    var dn=meta.nick||meta.full_name||meta.name||(user&&user.email)||'';
+    $('who').textContent=user?dn:'';
     $('who').classList.toggle('hidden',!user);
     $('btnLogin').classList.toggle('hidden',!!user);
     $('btnReg').classList.toggle('hidden',!!user);
     $('btnOut').classList.toggle('hidden',!user);
     $('authHint').classList.toggle('hidden',!!user);
-    if(user&&meta.nick&&!$('nick').value)$('nick').value=meta.nick;
+    if(user&&!$('nick').value)$('nick').value=meta.nick||meta.full_name||meta.name||'';
   }
   function setUser(u){user=u||null;updateBar();render()}
   function initAuth(){
@@ -354,6 +360,11 @@ dialog h2{padding-right:36px}
     $('btnOut').onclick=function(){if(sb)sb.auth.signOut()};
     $('authSwitch').onclick=function(){openAuth(authMode==='login'?'register':'login')};
     $('authClose').onclick=function(){$('authDlg').close()};
+    $('authDiscord').onclick=function(){
+      sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}}).then(function(r){
+        if(r.error)$('authMsg').textContent=r.error.message;
+      });
+    };
     $('authForgot').onclick=function(){
       var em=$('authEmail').value.trim(),msg=$('authMsg');msg.classList.remove('ok');
       if(!em){msg.textContent='Введи почту выше, и мы пришлём ссылку для сброса';return}
