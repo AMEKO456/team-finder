@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тиммейты — найди команду для игры</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eceef6;--surface:#fff;--ink:#181b36;--muted:#5d6180;--line:#d5d8ea;
+  --accent:#3b50f5;--accent-ink:#fff;--pop:#dff35a;--pop-ink:#1c2200;--danger:#c0334d;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#12142a;--surface:#1c1f3d;--ink:#eceefb;--muted:#a1a5cc;--line:#2d3160;--accent:#7f8dff;--accent-ink:#0d1030;--pop:#dff35a;--pop-ink:#1c2200;--danger:#ff8095;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#12142a;--surface:#1c1f3d;--ink:#eceefb;--muted:#a1a5cc;--line:#2d3160;--accent:#7f8dff;--accent-ink:#0d1030;--pop:#dff35a;--pop-ink:#1c2200;--danger:#ff8095;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+h1{font:800 clamp(34px,7vw,64px)/1.02 Unbounded,Onest,system-ui,sans-serif;margin:0 0 14px;letter-spacing:-.02em;max-width:14ch}
+.lead{color:var(--muted);max-width:52ch;margin:0 0 28px;font-size:18px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+.panel h2{font:600 18px/1.2 Unbounded,Onest,sans-serif;margin:0 0 16px}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 12px}
+input,select,textarea{display:block;width:100%;margin-top:5px;padding:10px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px}
+textarea{resize:vertical;min-height:70px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:600 15px Onest,sans-serif;cursor:pointer;border:0;border-radius:12px;padding:12px 18px}
+.primary{background:var(--accent);color:var(--accent-ink);width:100%;margin-top:4px}
+.primary:hover{filter:brightness(1.08)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:8px 14px;font-size:14px}
+.ghost:hover{border-color:var(--accent)}
+.ghost.del{color:var(--danger)}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:16px}
+@media(max-width:560px){.filters{grid-template-columns:1fr}}
+.filters label{margin:0}
+.count{font-weight:600;margin:0 0 12px;color:var(--muted)}
+.count b{background:var(--pop);color:var(--pop-ink);padding:1px 9px;border-radius:99px}
+.list{display:grid;gap:12px}
+.card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
+.card.mine{border-color:var(--accent)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.game{font:600 18px/1.2 Unbounded,Onest,sans-serif}
+.nick{color:var(--muted);font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.tag.lvl{background:var(--pop);color:var(--pop-ink);border-color:transparent}
+.note{margin:0;max-width:62ch}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hidden{display:none!important}
+.filters.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.extra{border:1.5px solid var(--accent);border-radius:12px;margin:0 0 12px;padding:12px 12px 0;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.extra legend{font-weight:600;font-size:14px;padding:0 6px}
+.empty{padding:36px 20px;text-align:center;color:var(--muted);border:1.5px dashed var(--line);border-radius:18px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.bar{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:18px;min-height:40px}
+.bar .who{font-weight:600;margin-right:6px}
+.hint{margin:-6px 0 14px;color:var(--muted);font-size:14px}
+dialog{border:1.5px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);padding:22px;width:calc(100% - 32px);max-width:380px}
+dialog::backdrop{background:rgba(10,12,30,.55)}
+dialog h2{font:600 18px/1.2 Unbounded,Onest,sans-serif;margin:0 0 16px}
+.msg{min-height:22px;margin:0 0 8px;font-size:14px;color:var(--danger)}
+.dlgrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.x{position:absolute;top:10px;right:10px;width:36px;height:36px;padding:0;font-size:24px;line-height:1;background:transparent;color:var(--muted);border-radius:10px}
+.x:hover{color:var(--ink);background:var(--bg)}
+dialog h2{padding-right:36px}
+.link{background:none;border:0;padding:0;margin:-4px 0 10px;color:var(--accent);font-size:14px;text-decoration:underline}
+.msg.ok{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <span class="who hidden" id="who"></span>
+    <button class="ghost" id="btnLogin" type="button">Войти</button>
+    <button class="ghost" id="btnReg" type="button">Регистрация</button>
+    <button class="ghost hidden" id="btnOut" type="button">Выйти</button>
+  </div>
+  <h1>Найди тиммейтов для игры</h1>
+  <p class="lead">Оставь объявление с игрой, уровнем и контактом — или выбери подходящего игрока из списка.</p>
+
+  <div class="layout">
+    <section class="panel" aria-labelledby="formTitle">
+      <h2 id="formTitle">Новое объявление</h2>
+      <p class="hint" id="authHint">Чтобы опубликовать объявление, войди или зарегистрируйся.</p>
+      <form id="form" novalidate>
+        <label>Игра
+          <input id="game" list="games" required maxlength="40" placeholder="Например, Dota 2">
+          <datalist id="games"><option value="Dota 2"><option value="CS2"><option value="Deadlock"><option value="Valorant"><option value="PUBG"><option value="Minecraft"><option value="Roblox"><option value="Fortnite"><option value="League of Legends"><option value="Apex Legends"></datalist>
+        </label>
+        <label>Ник
+          <input id="nick" required maxlength="24" placeholder="Как к тебе обращаться">
+        </label>
+        <div class="row">
+          <label>Платформа
+            <select id="platform"><option>ПК</option><option>PlayStation</option><option>Xbox</option><option>Switch</option><option>Телефон</option></select>
+          </label>
+          <label>Уровень
+            <select id="level"><option>Новичок</option><option selected>Средний</option><option>Опытный</option></select>
+          </label>
+        </div>
+        <label>Когда играешь
+          <select id="time"><option>Вечером</option><option>Днём</option><option>Ночью</option><option>По выходным</option></select>
+        </label>
+        <fieldset class="extra hidden" id="extraForm"><legend id="extraLegend"></legend><div class="fields" id="extraFields"></div></fieldset>
+        <label>Контакт
+          <input id="contact" required maxlength="40" placeholder="Discord, Telegram или другой">
+        </label>
+        <label>О себе и кого ищешь
+          <textarea id="note" maxlength="200" placeholder="Например, ищу двоих для рейтинговых матчей"></textarea>
+        </label>
+        <button class="primary" type="submit">Опубликовать</button>
+      </form>
+    </section>
+
+    <section aria-label="Объявления">
+      <div class="filters">
+        <label>Поиск по игре или нику
+          <input id="q" type="search" placeholder="Начни вводить">
+        </label>
+        <label>Платформа
+          <select id="fPlatform"><option value="">Все</option><option>ПК</option><option>PlayStation</option><option>Xbox</option><option>Switch</option><option>Телефон</option></select>
+        </label>
+        <label>Уровень
+          <select id="fLevel"><option value="">Любой</option><option>Новичок</option><option>Средний</option><option>Опытный</option></select>
+        </label>
+      </div>
+      <div class="filters g4" id="gameFilters">
+        <label>Игра
+          <select id="fGame"><option value="">Все игры</option></select>
+        </label>
+      </div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="list" id="list"></div>
+    </section>
+  </div>
+</div>
+<dialog id="authDlg">
+  <button class="x" id="authClose" type="button" aria-label="Закрыть">×</button>
+  <h2 id="authTitle">Вход</h2>
+  <form id="authForm">
+    <label id="authNickL" class="hidden">Ник<input id="authNick" maxlength="24" autocomplete="nickname"></label>
+    <label id="authEmailL">Почта<input id="authEmail" type="email" required autocomplete="email"></label>
+    <label id="authPassL">Пароль<input id="authPass" type="password" required minlength="6" autocomplete="current-password"></label>
+    <button class="link" id="authForgot" type="button">Забыли пароль?</button>
+    <p class="msg" id="authMsg" role="alert"></p>
+    <button class="primary" id="authSubmit" type="submit">Продолжить</button>
+    <div class="dlgrow"><button class="ghost" id="authSwitch" type="button"></button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function(){
+  /* Впиши свои значения из Supabase: Project Settings → API */
+  var SUPABASE_URL='https://ugbdmxqrfqcycnrrspin.supabase.co', SUPABASE_KEY='sb_publishable_NkuhWr9oh1Qj9qWyUw2S5w_Nlx6bRTf';
+  var sb=null;try{if(window.supabase&&SUPABASE_KEY.indexOf('YOUR-')<0)sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){}
+  var user=null,posts=[],authMode='login';
+  var $=function(id){return document.getElementById(id)};
+  var list=$('list');
+
+  var R=function(a){return a.map(function(x){return Array.isArray(x)?x:[x,x]})};
+  var BR=['Bronze','Silver','Gold','Platinum','Diamond'];
+  var GAMES={
+    'Dota 2':{alias:['dota 2','dota2','дота 2','дота'],fields:[
+      {k:'rank',l:'Ранг',o:R(['Рекрут','Страж','Рыцарь','Герой','Легенда','Властитель','Божество','Титан'])},
+      {k:'pos',l:'Позиция',o:[['1','1 — керри'],['2','2 — мид'],['3','3 — оффлейн'],['4','4 — частичная поддержка'],['5','5 — полная поддержка']]},
+      {k:'region',l:'Сервер',o:R(['Россия','Европа (восток)','Европа (запад)'])}]},
+    'CS2':{alias:['cs2','cs 2','кс2','кс 2','counter-strike 2','кс'],fields:[
+      {k:'rank',l:'Ранг',o:R(['Silver','Gold Nova','Master Guardian','Legendary Eagle','Supreme','Global Elite'])},
+      {k:'role',l:'Роль',o:R(['Энтри','Саппорт','Снайпер (AWP)','Лурк','Капитан'])},
+      {k:'mode',l:'Режим',o:R(['Premier','Соревновательный','Faceit'])},
+      {k:'faceit',l:'Уровень Faceit',o:R(['1','2','3','4','5','6','7','8','9','10'])}]},
+    'Deadlock':{alias:['deadlock','дедлок'],fields:[
+      {k:'rank',l:'Ранг',o:R(['Initiate','Seeker','Alchemist','Arcanist','Ritualist','Emissary','Archon','Oracle','Phantom','Ascendant','Eternus'])},
+      {k:'role',l:'Роль',o:R(['Урон','Танк','Поддержка','Универсал'])},
+      {k:'region',l:'Сервер',o:R(['Европа','Северная Америка','Азия'])}]},
+    'Valorant':{alias:['valorant','валорант'],fields:[
+      {k:'rank',l:'Ранг',o:R(['Iron'].concat(BR,['Ascendant','Immortal','Radiant']))},
+      {k:'role',l:'Роль',o:R(['Дуэлянт','Инициатор','Контролёр','Страж'])},
+      {k:'mode',l:'Режим',o:R(['Рейтинг','Обычный','Premier'])}]},
+    'PUBG':{alias:['pubg','пабг'],fields:[
+      {k:'mode',l:'Состав',o:R(['Соло','Дуэт','Сквад'])},
+      {k:'view',l:'Вид',o:R(['От первого лица','От третьего лица'])},
+      {k:'rank',l:'Ранг',o:R(BR.concat(['Master']))}]},
+    'Fortnite':{alias:['fortnite','фортнайт'],fields:[
+      {k:'mode',l:'Режим',o:R(['Королевская битва','Без строительства','Творческий'])},
+      {k:'team',l:'Состав',o:R(['Соло','Дуэт','Трио','Сквад'])},
+      {k:'rank',l:'Ранг',o:R(BR.concat(['Elite','Champion','Unreal']))}]}
+  };
+  function gameOf(v){var t=String(v).trim().toLowerCase();for(var n in GAMES){if(GAMES[n].alias.indexOf(t)>-1)return n}return null}
+  function fill(sel,opts,any){
+    if(any){var o=document.createElement('option');o.value='';o.textContent=any;sel.appendChild(o)}
+    opts.forEach(function(it){var o=document.createElement('option');o.value=it[0];o.textContent=it[1];sel.appendChild(o)});
+  }
+  function buildForm(){
+    var g=gameOf($('game').value);
+    $('extraForm').classList.toggle('hidden',!g);
+    if(g===buildForm.cur)return;
+    buildForm.cur=g;
+    var box=$('extraFields');box.textContent='';
+    if(!g)return;
+    $('extraLegend').textContent='Параметры '+g;
+    GAMES[g].fields.forEach(function(f){
+      var lb=el('label',null,f.l),sel=document.createElement('select');
+      sel.dataset.k=f.k;fill(sel,f.o);lb.appendChild(sel);box.appendChild(lb);
+    });
+  }
+  function buildFilters(){
+    var g=$('fGame').value,box=$('gameFilters');
+    Array.prototype.slice.call(box.querySelectorAll('.xf')).forEach(function(n){box.removeChild(n)});
+    if(!g)return;
+    GAMES[g].fields.forEach(function(f){
+      var lb=el('label','xf',f.l),sel=document.createElement('select');
+      sel.dataset.k=f.k;fill(sel,f.o,'Любой');sel.addEventListener('input',render);
+      lb.appendChild(sel);box.appendChild(lb);
+    });
+  }
+  function extraMatch(p){
+    var g=$('fGame').value;if(!g)return true;
+    if(gameOf(p.game)!==g)return false;
+    var d=p.extra||{},ok=true;
+    Array.prototype.forEach.call(document.querySelectorAll('#gameFilters .xf select'),function(s){if(s.value&&d[s.dataset.k]!==s.value)ok=false});
+    return ok;
+  }
+  function el(tag,cls,text){var n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
+  function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},2000)}
+  function plural(n){var a=n%10,b=n%100;if(a===1&&b!==11)return'объявление';if(a>=2&&a<=4&&(b<12||b>14))return'объявления';return'объявлений'}
+
+  function render(){
+    var q=$('q').value.trim().toLowerCase(), fp=$('fPlatform').value, fl=$('fLevel').value;
+    var shown=posts.filter(function(p){
+      return (!q||(p.game+' '+p.nick).toLowerCase().indexOf(q)>-1)&&(!fp||p.platform===fp)&&(!fl||p.level===fl)&&extraMatch(p);
+    });
+    var c=$('count');c.textContent='';
+    var b=el('b',null,String(shown.length));c.appendChild(b);c.appendChild(document.createTextNode(' '+plural(shown.length)));
+    list.textContent='';
+    if(!shown.length){list.appendChild(el('div','empty',(sb?'Ничего не найдено. Измени фильтры или опубликуй своё объявление слева.':'Не заданы ключи Supabase. Впиши их в начале скрипта, см. инструкцию.')));return}
+    shown.forEach(function(p){
+      var isMine=!!user&&p.user_id===user.id;
+      var card=el('article','card'+(isMine?' mine':''));
+      var top=el('div','top');
+      top.appendChild(el('span','game',p.game));
+      top.appendChild(el('span','nick',p.nick+(isMine?' (ты)':'')));
+      card.appendChild(top);
+      var tags=el('div','tags');
+      tags.appendChild(el('span','tag',p.platform));
+      tags.appendChild(el('span','tag lvl',p.level));
+      tags.appendChild(el('span','tag',p.play_time));
+      var gg=gameOf(p.game);if(gg&&p.extra)GAMES[gg].fields.forEach(function(f){var v=p.extra[f.k];if(v)tags.appendChild(el('span','tag',f.k==='pos'?'Поз. '+v:f.k==='faceit'?'Faceit '+v+' ур.':v))});
+      card.appendChild(tags);
+      if(p.note)card.appendChild(el('p','note',p.note));
+      var act=el('div','actions');
+      var cp=el('button','ghost','Скопировать контакт');
+      cp.onclick=function(){
+        var done=function(){toast('Контакт скопирован')};
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p.contact).then(done,function(){toast(p.contact)})}else{toast(p.contact)}
+      };
+      act.appendChild(cp);
+      act.appendChild(el('span','nick',p.contact));
+      if(isMine){
+        var d=el('button','ghost del','Удалить');
+        d.onclick=function(){sb.from('posts').delete().eq('id',p.id).then(function(r){if(r.error){toast('Не удалось удалить');return}loadPosts();toast('Объявление удалено')})};
+        act.appendChild(d);
+      }
+      card.appendChild(act);
+      list.appendChild(card);
+    });
+  }
+
+  $('form').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!sb||!user){openAuth('login');return}
+    var g=$('game').value.trim(),n=$('nick').value.trim(),c=$('contact').value.trim();
+    if(!g||!n||!c){toast('Заполни игру, ник и контакт');return}
+    var p={game:g,nick:n,platform:$('platform').value,level:$('level').value,play_time:$('time').value,contact:c,note:$('note').value.trim()};
+    if(gameOf(g)){p.extra={};Array.prototype.forEach.call(document.querySelectorAll('#extraFields select'),function(x){p.extra[x.dataset.k]=x.value})}
+    sb.from('posts').insert(p).then(function(r){
+      if(r.error){toast('Не удалось опубликовать');return}
+      $('game').value='';$('note').value='';buildForm();loadPosts();toast('Объявление опубликовано');
+    });
+  });
+  fill($('fGame'),Object.keys(GAMES).map(function(n){return [n,n]}));
+  ['q','fPlatform','fLevel'].forEach(function(id){$(id).addEventListener('input',render)});
+  $('fGame').addEventListener('change',function(){buildFilters();render()});
+  $('game').addEventListener('input',buildForm);
+  buildForm();
+  function loadPosts(){
+    if(!sb){render();return}
+    sb.from('posts').select('*').order('created_at',{ascending:false}).limit(200).then(function(r){
+      if(r.error){toast('Не удалось загрузить объявления');return}
+      posts=r.data||[];render();
+    });
+  }
+  function openAuth(m){
+    if(!sb){toast('Сначала впиши ключи Supabase в скрипт');return}
+    authMode=m;var login=m==='login',reset=m==='reset';
+    $('authTitle').textContent=reset?'Новый пароль':login?'Вход':'Регистрация';
+    $('authNickL').classList.toggle('hidden',m!=='register');
+    $('authEmailL').classList.toggle('hidden',reset);
+    $('authEmail').required=!reset;
+    $('authForgot').classList.toggle('hidden',!login);
+    $('authSwitch').classList.toggle('hidden',reset);
+    $('authPassL').firstChild.textContent=reset?'Новый пароль':'Пароль';
+    $('authPass').value='';
+    $('authPass').autocomplete=login?'current-password':'new-password';
+    $('authSwitch').textContent=login?'Нет аккаунта? Зарегистрироваться':'Уже есть аккаунт? Войти';
+    $('authSubmit').textContent=reset?'Сохранить пароль':'Продолжить';
+    $('authMsg').textContent='';$('authMsg').classList.remove('ok');
+    if(!$('authDlg').open)$('authDlg').showModal();
+  }
+  function updateBar(){
+    var meta=user&&user.user_metadata||{};
+    $('who').textContent=user?(meta.nick||user.email):'';
+    $('who').classList.toggle('hidden',!user);
+    $('btnLogin').classList.toggle('hidden',!!user);
+    $('btnReg').classList.toggle('hidden',!!user);
+    $('btnOut').classList.toggle('hidden',!user);
+    $('authHint').classList.toggle('hidden',!!user);
+    if(user&&meta.nick&&!$('nick').value)$('nick').value=meta.nick;
+  }
+  function setUser(u){user=u||null;updateBar();render()}
+  function initAuth(){
+    $('btnLogin').onclick=function(){openAuth('login')};
+    $('btnReg').onclick=function(){openAuth('register')};
+    $('btnOut').onclick=function(){if(sb)sb.auth.signOut()};
+    $('authSwitch').onclick=function(){openAuth(authMode==='login'?'register':'login')};
+    $('authClose').onclick=function(){$('authDlg').close()};
+    $('authForgot').onclick=function(){
+      var em=$('authEmail').value.trim(),msg=$('authMsg');msg.classList.remove('ok');
+      if(!em){msg.textContent='Введи почту выше, и мы пришлём ссылку для сброса';return}
+      sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}).then(function(r){
+        if(r.error){msg.textContent=/rate limit/i.test(r.error.message)?'Слишком много писем. Попробуй позже.':r.error.message;return}
+        msg.classList.add('ok');msg.textContent='Если такой аккаунт есть, мы отправили письмо со ссылкой.';
+      });
+    };
+    $('authForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var em=$('authEmail').value.trim(),pw=$('authPass').value,msg=$('authMsg');msg.textContent='';msg.classList.remove('ok');
+      if(authMode==='reset'){
+        sb.auth.updateUser({password:pw}).then(function(r){
+          if(r.error){msg.textContent=r.error.message;return}
+          $('authDlg').close();toast('Пароль изменён');
+        });
+        return;
+      }
+      if(authMode==='register'){
+        var nk=$('authNick').value.trim();
+        if(!nk){msg.textContent='Укажи ник';return}
+        sb.auth.signUp({email:em,password:pw,options:{data:{nick:nk}}}).then(function(r){
+          if(r.error){msg.textContent=r.error.message;return}
+          if(r.data.session){$('authDlg').close()}else{msg.classList.add('ok');msg.textContent='Мы отправили письмо. Подтверди почту и войди.'}
+        });
+      }else{
+        sb.auth.signInWithPassword({email:em,password:pw}).then(function(r){
+          if(r.error){msg.textContent='Неверная почта или пароль';return}
+          $('authDlg').close();
+        });
+      }
+    });
+    updateBar();
+    if(!sb)return;
+    sb.auth.getSession().then(function(r){setUser(r.data.session&&r.data.session.user)});
+    sb.auth.onAuthStateChange(function(ev,sess){setUser(sess&&sess.user);if(ev==='PASSWORD_RECOVERY')openAuth('reset')});
+  }
+  initAuth();loadPosts();
+})();
+</script>
+</body>
+</html>
