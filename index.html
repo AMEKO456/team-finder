@@ -46,7 +46,7 @@ button{font:600 15px Onest,sans-serif;cursor:pointer;border:0;border-radius:12px
 .count b{background:var(--pop);color:var(--pop-ink);padding:1px 9px;border-radius:99px}
 .list{display:grid;gap:12px}
 .card{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
-.card.mine{border-color:var(--accent)}
+.card.mine{box-shadow:0 0 0 2px var(--accent)}
 .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .game{font:600 18px/1.2 Unbounded,Onest,sans-serif}
 .nick{color:var(--muted);font-weight:500}
@@ -89,6 +89,20 @@ dialog h2{padding-right:36px}
 .toolbar .count{margin:0}
 .toolbar .primary{width:auto;margin:0;padding:11px 20px}
 dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
+body{background-image:radial-gradient(900px 420px at 8% -8%,rgba(155,109,240,.20),transparent 60%),radial-gradient(760px 420px at 100% 0,rgba(59,80,245,.15),transparent 60%);background-repeat:no-repeat}
+.filters{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card{border-left:6px solid var(--gc,var(--line));transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,24,60,.12)}
+@media(prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-8px 0 26px}
+.chip{display:inline-flex;align-items:center;padding:8px 15px;border-radius:99px;font-size:14px;background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.primary{box-shadow:0 4px 14px rgba(59,80,245,.28)}
+.support{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));height:46px;padding:0 20px;border-radius:99px;background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:5}
+.support:hover{filter:brightness(1.1)}
+.foot{text-align:center;color:var(--muted);font-size:14px;padding:0 20px 90px}
 </style>
 </head>
 <body>
@@ -111,6 +125,7 @@ dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
   </div>
   <h1>Найди тиммейтов для игры</h1>
   <p class="lead">Оставь объявление с игрой, уровнем и контактом — или выбери подходящего игрока из списка.</p>
+  <div class="chips" id="chips" role="group" aria-label="Выбор игры"></div>
 
   <div class="layout">
     <dialog id="postDlg" class="wide" aria-labelledby="formTitle">
@@ -185,6 +200,19 @@ dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
     <div class="dlgrow"><button class="ghost" id="authSwitch" type="button"></button></div>
   </form>
 </dialog>
+<button class="support" id="btnSupport" type="button">Поддержка</button>
+<dialog id="supDlg">
+  <button class="x" id="supClose" type="button" aria-label="Закрыть">×</button>
+  <h2>Поддержка</h2>
+  <p class="hint">Нашли ошибку или есть вопрос? Напишите нам. Если хотите получить ответ, укажите почту.</p>
+  <form id="supForm">
+    <label>Почта для ответа (необязательно)<input id="supEmail" type="email" maxlength="80" autocomplete="email"></label>
+    <label>Сообщение<textarea id="supText" required maxlength="1000"></textarea></label>
+    <p class="msg" id="supMsg" role="alert"></p>
+    <button class="primary" type="submit">Отправить</button>
+  </form>
+</dialog>
+<footer class="foot">Team Finder: игра начинается с команды</footer>
 <button class="theme" id="btnTheme" type="button"></button>
 <div class="toast" id="toast" role="status"></div>
 
@@ -278,6 +306,7 @@ dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
     shown.forEach(function(p){
       var isMine=!!user&&p.user_id===user.id;
       var card=el('article','card'+(isMine?' mine':''));
+      card.style.setProperty('--gc','hsl('+hue(gameOf(p.game)||String(p.game).trim())+' 65% 58%)');
       var top=el('div','top');
       top.appendChild(el('span','game',p.game));
       top.appendChild(el('span','nick',p.nick+(isMine?' (ты)':'')));
@@ -410,6 +439,35 @@ dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
     sb.auth.onAuthStateChange(function(ev,sess){setUser(sess&&sess.user);if(ev==='PASSWORD_RECOVERY')openAuth('reset')});
   }
   function isDark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches}
+  function hue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return h}
+  function initChips(){
+    var box=$('chips');
+    function paint(){Array.prototype.forEach.call(box.children,function(c){c.setAttribute('aria-pressed',String(c.dataset.g===$('fGame').value))})}
+    [''].concat(Object.keys(GAMES)).forEach(function(n){
+      var b=el('button','chip');b.type='button';b.dataset.g=n;
+      if(n){var d=el('i','dot');d.style.background='hsl('+hue(n)+' 65% 58%)';b.appendChild(d)}
+      b.appendChild(document.createTextNode(n||'Все игры'));
+      b.onclick=function(){$('fGame').value=n;buildFilters();render();paint()};
+      box.appendChild(b);
+    });
+    $('fGame').addEventListener('change',paint);
+    paint();
+  }
+  function initSupport(){
+    var dlg=$('supDlg'),msg=$('supMsg');
+    $('btnSupport').onclick=function(){msg.textContent='';msg.classList.remove('ok');if(!dlg.open)dlg.showModal()};
+    $('supClose').onclick=function(){dlg.close()};
+    $('supForm').addEventListener('submit',function(e){
+      e.preventDefault();
+      var t=$('supText').value.trim();
+      if(!t){msg.textContent='Напиши сообщение';return}
+      if(!sb){msg.textContent='Сайт ещё не подключён к базе';return}
+      sb.from('support_messages').insert({email:$('supEmail').value.trim()||null,message:t}).then(function(r){
+        if(r.error){msg.textContent='Не удалось отправить. Попробуй позже.';return}
+        $('supText').value='';dlg.close();toast('Сообщение отправлено');
+      });
+    });
+  }
   function initPostDlg(){
     $('btnCreate').onclick=function(){
       if(!sb||!user){openAuth('login');return}
@@ -428,7 +486,7 @@ dialog.wide{max-width:460px;max-height:calc(100% - 32px);overflow:auto}
     };
     paint();
   }
-  initTheme();initPostDlg();initAuth();loadPosts();
+  initTheme();initPostDlg();initSupport();initChips();initAuth();loadPosts();
 })();
 </script>
 </body>
