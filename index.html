@@ -77,13 +77,14 @@ dialog h2{font:600 18px/1.2 Unbounded,Onest,sans-serif;margin:0 0 16px}
 dialog h2{padding-right:36px}
 .link{background:none;border:0;padding:0;margin:-4px 0 10px;color:var(--accent);font-size:14px;text-decoration:underline}
 .msg.ok{color:var(--ink)}
+.theme{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:46px;height:46px;padding:0;border-radius:50%;font-size:22px;line-height:1;background:var(--surface);border:1.5px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:5}
+.theme:hover{border-color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="bar">
     <span class="who hidden" id="who"></span>
-    <button class="ghost" id="btnTheme" type="button" aria-label="Переключить тему"></button>
     <button class="ghost" id="btnLogin" type="button">Войти</button>
     <button class="ghost" id="btnReg" type="button">Регистрация</button>
     <button class="ghost hidden" id="btnOut" type="button">Выйти</button>
@@ -160,6 +161,7 @@ dialog h2{padding-right:36px}
     <div class="dlgrow"><button class="ghost" id="authSwitch" type="button"></button></div>
   </form>
 </dialog>
+<button class="theme" id="btnTheme" type="button"></button>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -379,7 +381,7 @@ dialog h2{padding-right:36px}
   function isDark(){var t=document.documentElement.getAttribute('data-theme');return t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches}
   function initTheme(){
     var b=$('btnTheme');
-    function paint(){b.textContent=isDark()?'Светлая тема':'Тёмная тема'}
+    function paint(){var d=isDark();b.textContent=d?'☀️':'🌙';b.title=b.ariaLabel=d?'Включить светлую тему':'Включить тёмную тему';b.setAttribute('aria-label',b.title)}
     b.onclick=function(){
       var n=isDark()?'light':'dark';
       document.documentElement.setAttribute('data-theme',n);
